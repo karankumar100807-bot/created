@@ -128,25 +128,50 @@
     body::before {
       content: '';
       position: fixed;
-      inset: -12%;
+      inset: -10%;
       pointer-events: none;
       z-index: 0;
       background:
-        radial-gradient(circle at 24% 30%, var(--bg-orb-1) 0%, transparent 45%),
-        radial-gradient(circle at 76% 68%, var(--bg-orb-2) 0%, transparent 48%),
-        radial-gradient(circle at 50% 50%, transparent 45%, var(--bg-vignette) 100%);
-      filter: blur(28px);
-      animation: ambientAuroraDrift 22s ease-in-out infinite alternate;
+        radial-gradient(circle at 24% 30%, var(--bg-orb-1) 0%, transparent 52%),
+        radial-gradient(circle at 76% 68%, var(--bg-orb-2) 0%, transparent 55%),
+        radial-gradient(circle at 50% 50%, transparent 48%, var(--bg-vignette) 100%);
+      animation: ambientAuroraDrift 24s ease-in-out infinite alternate;
       will-change: transform;
     }
     @keyframes ambientAuroraDrift {
-      0% { transform: translate3d(-2%, -1.5%, 0) scale(1); }
-      50% { transform: translate3d(2%, 1.5%, 0) scale(1.04); }
-      100% { transform: translate3d(-1%, 2%, 0) scale(1.02); }
+      0% { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+      50% { transform: translate3d(1.5%, 1%, 0) scale(1.03); }
+      100% { transform: translate3d(-1%, 1.5%, 0) scale(1.015); }
     }
     #app-root {
       position: relative;
       z-index: 1;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    button, a, [role="button"] {
+      touch-action: manipulation;
+    }
+    @media (max-width: 768px) {
+      html, body {
+        background-attachment: scroll;
+        -webkit-overflow-scrolling: touch;
+      }
+      body::before {
+        animation: none;
+        transform: none;
+        will-change: auto;
+      }
+      .glass-card {
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      }
+      input, textarea, select {
+        font-size: 16px !important;
+      }
+      .bday-cupid-card {
+        min-height: 460px;
+      }
     }
     .font-serif-display { font-family: 'Playfair Display', Georgia, serif; }
     .font-serif-editorial { font-family: 'Cormorant Garamond', Georgia, serif; }
@@ -1117,8 +1142,8 @@
         caseType: 'museum',
         recipientType: 'her',
         musicTrack: 'romantic',
-        herName: 'Ananya',
-        yourName: 'Aarav',
+        herName: '',
+        yourName: '',
         turningAge: '22',
         cakeFlavor: 'strawberry',
         nickname: '',
@@ -1240,7 +1265,7 @@
 
       function getPronouns() {
         if (gift.recipientType === 'him') {
-          return { obj: 'him', poss: 'his', Poss: 'His', subj: 'he', Subj: 'He', isAre: 'is', verbS: 's', dayLabel: "Boyfriend's Day", placeholder: 'e.g. Aarav', yourPlaceholder: 'e.g. Ananya' };
+          return { obj: 'him', poss: 'his', Poss: 'His', subj: 'he', Subj: 'He', isAre: 'is', verbS: 's', dayLabel: "Boyfriend's Day", placeholder: 'Enter his name', yourPlaceholder: 'Enter your name' };
         }
         if (gift.recipientType === 'them') {
           return { obj: 'them', poss: 'their', Poss: 'Their', subj: 'they', Subj: 'They', isAre: 'are', verbS: '', dayLabel: "Partner's Day", placeholder: 'e.g. Alex', yourPlaceholder: 'e.g. Sam' };
@@ -1249,9 +1274,9 @@
           return { obj: 'them', poss: 'their', Poss: 'Their', subj: 'they', Subj: 'They', isAre: 'are', verbS: '', dayLabel: 'Friendship Day', placeholder: 'e.g. Riya', yourPlaceholder: 'e.g. Kabir' };
         }
         if (gift.recipientType === 'sister') {
-          return { obj: 'her', poss: 'her', Poss: 'Her', subj: 'she', Subj: 'She', isAre: 'is', verbS: 's', dayLabel: "Sister's Day", placeholder: 'e.g. Meera', yourPlaceholder: 'e.g. Aarav' };
+          return { obj: 'her', poss: 'her', Poss: 'Her', subj: 'she', Subj: 'She', isAre: 'is', verbS: 's', dayLabel: "Sister's Day", placeholder: 'Enter her name', yourPlaceholder: 'Enter your name' };
         }
-        return { obj: 'her', poss: 'her', Poss: 'Her', subj: 'she', Subj: 'She', isAre: 'is', verbS: 's', dayLabel: "Girlfriend's Day", placeholder: 'e.g. Ananya', yourPlaceholder: 'e.g. Aarav' };
+        return { obj: 'her', poss: 'her', Poss: 'Her', subj: 'she', Subj: 'She', isAre: 'is', verbS: 's', dayLabel: "Girlfriend's Day", placeholder: 'Enter her name', yourPlaceholder: 'Enter your name' };
       }
 
       function getOccasionsList() {
@@ -2016,9 +2041,10 @@
 
         resize() {
           if (!this.canvas) return;
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
           this.w = window.innerWidth;
           this.h = window.innerHeight;
+          const isMobile = this.w < 768;
+          const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 2);
           this.canvas.width = Math.round(this.w * dpr);
           this.canvas.height = Math.round(this.h * dpr);
           if (this.ctx) this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2027,7 +2053,10 @@
         seed() {
           this.particles = [];
           this.bokeh = [];
-          const count = Math.min(54, Math.max(26, Math.floor((window.innerWidth * window.innerHeight) / 28000)));
+          const isMobile = this.w < 768;
+          const count = isMobile
+            ? Math.min(24, Math.max(16, Math.floor((this.w * this.h) / 22000)))
+            : Math.min(54, Math.max(26, Math.floor((this.w * this.h) / 28000)));
           for (let i = 0; i < count; i++) {
             this.particles.push({
               x: Math.random() * this.w,
@@ -2039,13 +2068,14 @@
               accent: i % 3 === 0
             });
           }
-          for (let i = 0; i < 6; i++) {
+          const bokehCount = isMobile ? 3 : 6;
+          for (let i = 0; i < bokehCount; i++) {
             this.bokeh.push({
               x: Math.random() * this.w,
               y: Math.random() * this.h,
-              r: Math.min(this.w, this.h) * (0.14 + Math.random() * 0.16),
-              vx: (Math.random() - 0.5) * 0.16,
-              vy: (Math.random() - 0.5) * 0.14,
+              r: Math.min(this.w, this.h) * (0.16 + Math.random() * 0.14),
+              vx: (Math.random() - 0.5) * 0.14,
+              vy: (Math.random() - 0.5) * 0.12,
               phase: Math.random() * Math.PI * 2,
               accent: i % 2 === 0
             });
@@ -2182,7 +2212,7 @@
               ctx.fill();
             }
 
-            if (cType === 'museum' || isProposal) {
+            if (this.w >= 640 && (cType === 'museum' || isProposal)) {
               for (let j = i + 1; j < this.particles.length; j++) {
                 const q = this.particles[j];
                 const d = Math.hypot(p.x - q.x, p.y - q.y);
@@ -2795,9 +2825,45 @@
         if (sharedGiftData) return normalizeGift(sharedGiftData);
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) return normalizeGift(JSON.parse(raw));
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.herName === 'Ananya') parsed.herName = '';
+            if (parsed && parsed.yourName === 'Aarav') parsed.yourName = '';
+            return normalizeGift(parsed);
+          }
         } catch (e) {}
         return normalizeGift(DEFAULT_STATE);
+      }
+
+      function ensureNamesEntered() {
+        const hasHer = !!(gift.herName && gift.herName.trim());
+        const hasYour = !!(gift.yourName && gift.yourName.trim());
+        if (hasHer && hasYour) return true;
+        builderStep = 1;
+        mode = 'builder';
+        renderFull();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(() => {
+          const target = document.getElementById(!hasHer ? 'inp-her-name' : 'inp-your-name');
+          if (target) target.focus();
+        }, 120);
+        showToast(!hasHer ? 'Please enter their name first ✨' : 'Please enter your name first ✨');
+        return false;
+      }
+
+      function clearAllAndRestart(toastMsg) {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        gift = normalizeGift(DEFAULT_STATE);
+        builderStep = 1;
+        generatedShareUrl = '';
+        shareLinkNote = '';
+        shareLinkBusy = false;
+        showShareModal = false;
+        mode = 'builder';
+        resetVisitorState();
+        renderFull();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (toastMsg) showToast(toastMsg);
       }
 
       function normalizeGift(data) {
@@ -2923,8 +2989,9 @@
 
       function launchConfetti(count = 80) {
         if (typeof window.confetti === 'function') {
+          const safeCount = window.innerWidth < 768 ? Math.min(count, 55) : count;
           window.confetti({
-            particleCount: count,
+            particleCount: safeCount,
             spread: 72,
             origin: { y: 0.62 },
             colors: ['#E6BE73', '#E07A96', '#F8F0E5', '#B85266', '#FAD492']
@@ -3560,6 +3627,7 @@
 
       async function handleCreateShareLink(triggerNativeShare) {
         if (shareLinkBusy) return;
+        if (!ensureNamesEntered()) return;
         shareLinkBusy = true;
         renderFull();
         try {
@@ -3567,7 +3635,6 @@
           generatedShareUrl = url;
           shareLinkNote = note;
           shareLinkBusy = false;
-          renderFull();
 
           if (triggerNativeShare && navigator.share) {
             const caseObj = CASE_EXPERIENCES.find((c) => c.id === gift.caseType) || CASE_EXPERIENCES[0];
@@ -3577,13 +3644,17 @@
                 text: getSweetInviteLine(),
                 url: generatedShareUrl
               });
-              showToast('Gift link shared!');
+              clearAllAndRestart('Gift link shared! Everything cleared to start fresh ✨');
               return;
             } catch (err) {
-              if (err && err.name === 'AbortError') return;
+              if (err && err.name === 'AbortError') {
+                renderFull();
+                return;
+              }
             }
           }
-          copyTextToClipboard(generatedShareUrl, 'Shareable gift link copied!');
+          copyTextToClipboard(generatedShareUrl);
+          clearAllAndRestart('Shareable gift link copied! Everything cleared to start fresh ✨');
         } catch (e) {
           shareLinkBusy = false;
           renderFull();
@@ -3606,6 +3677,7 @@
       }
 
       async function copySweetInviteText() {
+        if (!ensureNamesEntered()) return;
         let linkToInclude = generatedShareUrl;
         if (!linkToInclude) {
           try {
@@ -3613,16 +3685,17 @@
             generatedShareUrl = res.url;
             shareLinkNote = res.note;
             linkToInclude = res.url;
-            renderFull();
           } catch (e) {}
         }
         const msg = linkToInclude ? `${getSweetInviteLine()}
 
 ${linkToInclude}` : getSweetInviteLine();
-        copyTextToClipboard(msg, 'Sweet message + gift link copied!');
+        copyTextToClipboard(msg);
+        clearAllAndRestart('Message + gift link copied! Everything cleared to start fresh ✨');
       }
 
       function downloadStandaloneGift() {
+        if (!ensureNamesEntered()) return;
         const styles = document.getElementById('app-styles').textContent;
         const scriptEl = document.getElementById('app-script');
         let scriptText = scriptEl.textContent;
@@ -3666,7 +3739,7 @@ ${linkToInclude}` : getSweetInviteLine();
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 2000);
-        showToast('Gift file downloaded! Ready to send.');
+        clearAllAndRestart('Gift file downloaded! Everything cleared to start fresh ✨');
       }
 
       // High-res PNG Keepsake Poster WITH her unique generated star constellation!
@@ -4697,6 +4770,9 @@ ${linkToInclude}` : getSweetInviteLine();
                 <button type="button" id="btn-copy-wa-msg" class="btn-ghost px-4 py-3 rounded-full text-sm font-medium flex items-center justify-center gap-1.5">
                   <span>💬</span><span>Copy Message + Link</span>
                 </button>
+                <button type="button" id="btn-clear-restart" class="btn-ghost px-4 py-3 rounded-full text-sm font-medium flex items-center justify-center gap-1.5">
+                  <span>🔄</span><span>Clear &amp; Start Again</span>
+                </button>
               </div>
 
               ${
@@ -4842,16 +4918,40 @@ ${linkToInclude}` : getSweetInviteLine();
             `;
           }
 
-          if (gift.caseType === 'birthday') {
+          if (gift.caseType === 'birthday' || gift.caseType === 'proposal' || gift.caseType === 'apology') {
+            const cupidSubtitle =
+              gift.caseType === 'proposal'
+                ? 'my heart belongs to you'
+                : gift.caseType === 'apology'
+                ? 'from the bottom of my heart'
+                : 'a little something, for you';
+            const cupidEyebrow =
+              gift.caseType === 'proposal'
+                ? `A Question For${gift.herName ? ' <span class="font-semibold">' + escapeHtml(gift.herName) + '</span>' : ' You'} · 💍`
+                : gift.caseType === 'apology'
+                ? `I’m Truly Sorry${gift.herName ? ', <span class="font-semibold">' + escapeHtml(gift.herName) + '</span>' : ''} · 🕊️`
+                : `Happy Birthday${gift.herName ? ', <span class="font-semibold">' + escapeHtml(gift.herName) + '</span>' : ''}${gift.turningAge ? ' · ' + escapeHtml(gift.turningAge) : ''}`;
+            const cupidHitTitle =
+              gift.caseType === 'proposal'
+                ? 'Right to My Heart! 💍'
+                : gift.caseType === 'apology'
+                ? 'Peace & Love! 🕊️'
+                : 'Happy Birthday! 🎉';
+            const cupidHitSub =
+              gift.caseType === 'proposal'
+                ? 'Opening your special surprise…'
+                : gift.caseType === 'apology'
+                ? 'Opening my heart to you…'
+                : 'Opening your celebration…';
             return `
               <div class="text-center space-y-3">
-                <div id="bday-cupid-stage" class="bday-cupid-card mx-auto" role="application" aria-label="Pull and release the bow to shoot the pink heart and start the birthday surprise">
+                <div id="bday-cupid-stage" class="bday-cupid-card mx-auto" role="application" aria-label="Pull and release the bow to shoot the heart balloon and begin">
                   <div class="bday-cupid-halo"></div>
 
                   <div class="relative z-10 pt-8 px-6 text-center pointer-events-none">
-                    <div class="bday-cupid-subtitle text-xl sm:text-2xl">a little something, for you</div>
-                    <div class="text-[11px] uppercase tracking-[0.22em] mt-1 font-medium" style="color: rgba(154, 95, 106, 0.8);">
-                      Happy Birthday${gift.herName ? ', <span class="font-semibold">' + escapeHtml(gift.herName) + '</span>' : ''}${gift.turningAge ? ' · ' + escapeHtml(gift.turningAge) : ''}
+                    <div class="bday-cupid-subtitle text-xl sm:text-2xl">${cupidSubtitle}</div>
+                    <div class="text-[11px] uppercase tracking-[0.22em] mt-1 font-medium" style="color: rgba(154, 95, 106, 0.85);">
+                      ${cupidEyebrow}
                     </div>
                     ${(() => {
                       const cd = getNextOccasionCountdown();
@@ -4887,8 +4987,8 @@ ${linkToInclude}` : getSweetInviteLine();
                   </div>
 
                   <div id="bday-hit-banner" class="absolute left-1/2 top-[30%] -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none opacity-0 transition-all duration-300 z-20">
-                    <div class="font-serif-display text-2xl sm:text-3xl font-semibold" style="color: #B82A5E;">Happy Birthday! 🎉</div>
-                    <div class="text-xs mt-1 font-medium" style="color: #8C4A58;">Opening your celebration…</div>
+                    <div class="font-serif-display text-2xl sm:text-3xl font-semibold" style="color: #B82A5E;">${cupidHitTitle}</div>
+                    <div class="text-xs mt-1 font-medium" style="color: #8C4A58;">${cupidHitSub}</div>
                   </div>
 
                   <div id="bday-bow-rig" class="absolute pointer-events-none z-20" style="left: 27%; top: 73%; width: 132px; height: 132px; transform: translate(-50%, -50%) rotate(22deg); transform-origin: 50% 50%;">
@@ -6923,6 +7023,7 @@ ${linkToInclude}` : getSweetInviteLine();
         }
         if (byId('btn-download-gift')) byId('btn-download-gift').addEventListener('click', downloadStandaloneGift);
         if (byId('btn-copy-wa-msg')) byId('btn-copy-wa-msg').addEventListener('click', copySweetInviteText);
+        if (byId('btn-clear-restart')) byId('btn-clear-restart').addEventListener('click', () => clearAllAndRestart('Everything cleared! Ready to create a new gift ✨'));
         if (byId('btn-open-share-guide')) byId('btn-open-share-guide').addEventListener('click', () => { showShareModal = true; renderFull(); });
         if (byId('btn-close-share')) byId('btn-close-share').addEventListener('click', () => { showShareModal = false; renderFull(); });
         if (byId('share-modal-backdrop')) {
@@ -6963,7 +7064,7 @@ ${linkToInclude}` : getSweetInviteLine();
             }, 1000);
           }
           const bdayStage = byId('bday-cupid-stage');
-          if (gift.caseType === 'birthday' && bdayStage && !ribbonPulled) {
+          if ((gift.caseType === 'birthday' || gift.caseType === 'proposal' || gift.caseType === 'apology') && bdayStage && !ribbonPulled) {
             const bowRig = byId('bday-bow-rig');
             const bowString = byId('bday-bow-string');
             const nockedArrow = byId('bday-nocked-arrow');
@@ -7039,7 +7140,7 @@ ${linkToInclude}` : getSweetInviteLine();
               arrowInFlight = true;
               ribbonPulled = true;
               if (gift.musicEnabled) SoundEngine.startTrack(gift.musicTrack, false);
-              SoundEngine.playChime(698.46, 0.22, 0.06);
+              SoundEngine.playChime(698.46, 0.22, 0.16);
 
               const { bowX, bowY, heartX, heartY } = getCenters();
               const targetDeg = Math.atan2(heartY - bowY, heartX - bowX) * (180 / Math.PI) + 90;
@@ -7888,7 +7989,7 @@ ${linkToInclude}` : getSweetInviteLine();
               bowEl.style.transform = `rotate(${Math.max(-75, Math.min(75, angleDeg + 90))}deg) scale(1.12)`;
               setTimeout(() => { bowEl.style.transform = `rotate(${Math.max(-75, Math.min(75, angleDeg + 90))}deg)`; }, 160);
 
-              SoundEngine.playChime(698.46, 0.16, 0.045);
+              SoundEngine.playChime(698.46, 0.16, 0.15);
 
               const arrow = document.createElement('div');
               arrow.className = 'balloon-arrow-projectile';
@@ -8754,7 +8855,8 @@ ${linkToInclude}` : getSweetInviteLine();
       document.addEventListener('pointerdown', (e) => {
         if (mode !== 'visitor' || prefersReducedMotion()) return;
         const colors = ['#E6BE73', '#F8E7C0', '#F48FB1', '#FFF6DF'];
-        for (let i = 0; i < 6; i++) {
+        const count = window.innerWidth < 768 ? 3 : 6;
+        for (let i = 0; i < count; i++) {
           const s = document.createElement('span');
           s.className = 'tap-sparkle';
           const angle = (Math.PI * 2 * i) / 6 + (Math.random() - 0.5) * 0.45;
