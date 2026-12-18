@@ -148,8 +148,15 @@
       z-index: 1;
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
+    html {
+      scroll-behavior: smooth;
+    }
     button, a, [role="button"] {
       touch-action: manipulation;
+    }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
     }
     @media (max-width: 768px) {
       html, body {
@@ -1141,6 +1148,7 @@
       const DEFAULT_STATE = {
         caseType: 'museum',
         recipientType: 'her',
+        customRecipient: '',
         musicTrack: 'romantic',
         herName: '',
         yourName: '',
@@ -1264,14 +1272,29 @@
       ];
 
       function getPronouns() {
+        if (gift.recipientType === 'custom') {
+          const customLabel = (gift.customRecipient || '').trim();
+          return {
+            obj: customLabel || 'someone special',
+            poss: 'their',
+            Poss: customLabel ? `${customLabel}'s` : 'Their',
+            subj: 'they',
+            Subj: 'They',
+            isAre: 'are',
+            verbS: '',
+            dayLabel: customLabel ? `${customLabel}'s Day` : 'Special Day',
+            placeholder: customLabel ? `Enter ${customLabel}'s name` : 'Enter their name',
+            yourPlaceholder: 'Enter your name'
+          };
+        }
         if (gift.recipientType === 'him') {
           return { obj: 'him', poss: 'his', Poss: 'His', subj: 'he', Subj: 'He', isAre: 'is', verbS: 's', dayLabel: "Boyfriend's Day", placeholder: 'Enter his name', yourPlaceholder: 'Enter your name' };
         }
         if (gift.recipientType === 'them') {
-          return { obj: 'them', poss: 'their', Poss: 'Their', subj: 'they', Subj: 'They', isAre: 'are', verbS: '', dayLabel: "Partner's Day", placeholder: 'e.g. Alex', yourPlaceholder: 'e.g. Sam' };
+          return { obj: 'them', poss: 'their', Poss: 'Their', subj: 'they', Subj: 'They', isAre: 'are', verbS: '', dayLabel: "Partner's Day", placeholder: 'Enter their name', yourPlaceholder: 'Enter your name' };
         }
         if (gift.recipientType === 'friend') {
-          return { obj: 'them', poss: 'their', Poss: 'Their', subj: 'they', Subj: 'They', isAre: 'are', verbS: '', dayLabel: 'Friendship Day', placeholder: 'e.g. Riya', yourPlaceholder: 'e.g. Kabir' };
+          return { obj: 'them', poss: 'their', Poss: 'Their', subj: 'they', Subj: 'They', isAre: 'are', verbS: '', dayLabel: 'Friendship Day', placeholder: 'Enter their name', yourPlaceholder: 'Enter your name' };
         }
         if (gift.recipientType === 'sister') {
           return { obj: 'her', poss: 'her', Poss: 'Her', subj: 'she', Subj: 'She', isAre: 'is', verbS: 's', dayLabel: "Sister's Day", placeholder: 'Enter her name', yourPlaceholder: 'Enter your name' };
@@ -2016,7 +2039,14 @@
           if (!this.canvas) return;
           this.ctx = this.canvas.getContext('2d');
           this.resize();
-          window.addEventListener('resize', () => this.resize());
+          let resizeTimer = null;
+          window.addEventListener('resize', () => {
+            if (resizeTimer) clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+              this.resize();
+              this.seed();
+            }, 140);
+          }, { passive: true });
           window.addEventListener('pointermove', (e) => {
             this.pointer.x = e.clientX;
             this.pointer.y = e.clientY;
@@ -2824,13 +2854,9 @@
         if (LOCKED_GIFT_DATA) return normalizeGift(LOCKED_GIFT_DATA);
         if (sharedGiftData) return normalizeGift(sharedGiftData);
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && parsed.herName === 'Ananya') parsed.herName = '';
-            if (parsed && parsed.yourName === 'Aarav') parsed.yourName = '';
-            return normalizeGift(parsed);
-          }
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem('museum_of_us_draft_v2');
+          localStorage.removeItem('museum_of_us_draft_v1');
         } catch (e) {}
         return normalizeGift(DEFAULT_STATE);
       }
@@ -2887,7 +2913,6 @@
         if (isLockedMode()) return;
         generatedShareUrl = '';
         shareLinkNote = '';
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(gift)); } catch (e) {}
       }
 
       function applyTheme() {
@@ -3323,7 +3348,7 @@
       }
 
       const SHARE_KEY_SHORT = {
-        caseType: 'c', recipientType: 'rt', musicTrack: 'mt', herName: 'h', yourName: 'y',
+        caseType: 'c', recipientType: 'rt', customRecipient: 'cr', musicTrack: 'mt', herName: 'h', yourName: 'y',
         turningAge: 'a', cakeFlavor: 'cf', nickname: 'n', birthdayDay: 'bd', birthdayMonth: 'bm',
         apologyLine: 'al', newYearNum: 'ny', festivalName: 'fn', proposalQuestion: 'pq',
         openingLine: 'ol', occasion: 'oc', relation: 'rl', theme: 'th', startDate: 'sd',
@@ -4225,41 +4250,50 @@ ${linkToInclude}` : getSweetInviteLine();
                 }).join('')}
               </div>
 
-              <div>
-                <div class="text-xs font-semibold uppercase tracking-wider text-muted mb-2">Who are you making this for?</div>
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <div class="space-y-2.5">
+                <div class="text-xs font-semibold uppercase tracking-wider text-muted">Who are you making this for?</div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                   ${[
                     { id: 'her', label: '💕 For Her' },
                     { id: 'him', label: '💙 For Him' },
                     { id: 'them', label: '✨ For Partner' },
                     { id: 'friend', label: '👯 For Friend' },
-                    { id: 'sister', label: '🎀 For Sister' }
+                    { id: 'sister', label: '🎀 For Sister' },
+                    { id: 'custom', label: '✏️ Custom' }
                   ]
                     .map(
                       (r) => `<button type="button" data-recipient-pick="${r.id}" class="recipient-pick chip py-2.5 px-3 rounded-xl text-xs sm:text-sm font-medium text-center ${
-                        r.id === 'sister' ? 'col-span-2 sm:col-span-1 ' : ''
-                      }${
                         gift.recipientType === r.id ? 'active' : ''
                       }">${r.label}</button>`
                     )
                     .join('')}
                 </div>
+                ${
+                  gift.recipientType === 'custom'
+                    ? `
+                      <div class="pt-1">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5" for="inp-custom-recipient">Edit who you’re making this for</label>
+                        <input id="inp-custom-recipient" type="text" autocomplete="off" maxlength="32" value="${escapeHtml(gift.customRecipient || '')}" placeholder="e.g. Mom, Dad, Brother, Bestie, Crush, Teacher…" class="input-field w-full px-4 py-3 rounded-xl text-sm" />
+                      </div>
+                    `
+                    : ''
+                }
               </div>
 
               <div class="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5" for="inp-her-name">${gift.caseType === 'birthday' ? "Birthday star's name" : `${getPronouns().Poss} name`}</label>
-                  <input id="inp-her-name" type="text" maxlength="32" value="${escapeHtml(gift.herName)}" placeholder="${getPronouns().placeholder}" class="input-field w-full px-4 py-3 rounded-xl text-sm" />
+                  <input id="inp-her-name" type="text" autocomplete="off" maxlength="32" value="${escapeHtml(gift.herName)}" placeholder="${getPronouns().placeholder}" class="input-field w-full px-4 py-3 rounded-xl text-sm" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5" for="inp-your-name">${gift.caseType === 'birthday' ? 'Your name (letter sign-off only)' : 'Your name'}</label>
-                  <input id="inp-your-name" type="text" maxlength="32" value="${escapeHtml(gift.yourName)}" placeholder="${getPronouns().yourPlaceholder}" class="input-field w-full px-4 py-3 rounded-xl text-sm" />
+                  <input id="inp-your-name" type="text" autocomplete="off" maxlength="32" value="${escapeHtml(gift.yourName)}" placeholder="${getPronouns().yourPlaceholder}" class="input-field w-full px-4 py-3 rounded-xl text-sm" />
                 </div>
               </div>
 
               <div>
                 <label class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5" for="inp-nickname">Sweet nickname or pet name (optional)</label>
-                <input id="inp-nickname" type="text" maxlength="28" value="${escapeHtml(gift.nickname || '')}" placeholder="e.g. Sunshine, Panda, Bestie, Babe..." class="input-field w-full px-4 py-2.5 rounded-xl text-sm" />
+                <input id="inp-nickname" type="text" autocomplete="off" maxlength="28" value="${escapeHtml(gift.nickname || '')}" placeholder="e.g. Sunshine, Panda, Bestie, Babe..." class="input-field w-full px-4 py-2.5 rounded-xl text-sm" />
               </div>
 
               ${
@@ -6629,15 +6663,44 @@ ${linkToInclude}` : getSweetInviteLine();
             const r = el.getAttribute('data-recipient-pick');
             if (!r) return;
             gift.recipientType = r;
-            const rels = getRelationsList();
-            gift.relation = rels[0].label;
-            if (gift.occasion === "Girlfriend's Day" || gift.occasion === "Boyfriend's Day" || gift.occasion === "Partner's Day" || gift.occasion === "Friendship Day" || gift.occasion === "Sister's Day") {
+            if (r === 'custom') {
+              gift.relation = (gift.customRecipient || '').trim() || 'Someone special';
+            } else {
+              const rels = getRelationsList();
+              gift.relation = rels[0].label;
+            }
+            if (gift.occasion === "Girlfriend's Day" || gift.occasion === "Boyfriend's Day" || gift.occasion === "Partner's Day" || gift.occasion === "Friendship Day" || gift.occasion === "Sister's Day" || gift.occasion === 'Special Day') {
               gift.occasion = getPronouns().dayLabel;
             }
             saveDraft();
             renderFull();
+            if (r === 'custom') {
+              setTimeout(() => {
+                const ci = document.getElementById('inp-custom-recipient');
+                if (ci) ci.focus();
+              }, 60);
+            }
           });
         });
+
+        if (byId('inp-custom-recipient')) {
+          byId('inp-custom-recipient').addEventListener('input', (e) => {
+            gift.customRecipient = e.target.value;
+            const trimmed = gift.customRecipient.trim();
+            gift.relation = trimmed || 'Someone special';
+            const heroNameEl = byId('hero-her-name');
+            if (heroNameEl && !(gift.herName && gift.herName.trim())) {
+              heroNameEl.textContent = trimmed || 'someone special';
+            }
+            const nameLabel = document.querySelector('label[for="inp-her-name"]');
+            if (nameLabel && gift.caseType !== 'birthday') {
+              nameLabel.textContent = `${getPronouns().Poss} name`;
+            }
+            const nameInp = byId('inp-her-name');
+            if (nameInp) nameInp.placeholder = getPronouns().placeholder;
+            saveDraft();
+          });
+        }
 
         document.querySelectorAll('.case-pick').forEach((el) => {
           el.addEventListener('click', () => {
@@ -8842,12 +8905,17 @@ ${linkToInclude}` : getSweetInviteLine();
       }
       setTimeout(dismissAppSplash, 1600);
 
+      let scrollBarRaf = null;
       const updateBuilderScrollBar = () => {
-        const bar = document.getElementById('builder-scroll-progress');
-        if (!bar || mode !== 'builder') return;
-        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        const pct = Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100));
-        bar.style.width = pct.toFixed(1) + '%';
+        if (scrollBarRaf) return;
+        scrollBarRaf = requestAnimationFrame(() => {
+          scrollBarRaf = null;
+          const bar = document.getElementById('builder-scroll-progress');
+          if (!bar || mode !== 'builder') return;
+          const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+          const pct = Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100));
+          bar.style.width = pct.toFixed(1) + '%';
+        });
       };
       window.addEventListener('scroll', updateBuilderScrollBar, { passive: true });
       window.addEventListener('resize', updateBuilderScrollBar, { passive: true });
